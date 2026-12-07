@@ -1,0 +1,1521 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENSURAT – Generator Surat Otomatis Darul Muttaqien</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter untuk UI & Tinos untuk dokumen formal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            emerald: {
+              850: '#0B6E4F',
+              920: '#1B4D3E',
+              950: '#0F2E25',
+            },
+            gold: {
+              400: '#D9B648',
+              500: '#C9A227',
+              600: '#A8841B',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serifDoc: ['"Times New Roman"', 'Tinos', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Ukuran Kertas A4 Nyata di Layar */
+    .a4-paper {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 16mm 20mm 18mm 22mm;
+      background: #ffffff;
+      color: #000000;
+      font-family: "Times New Roman", Tinos, Georgia, serif;
+      font-size: 11.5pt;
+      line-height: 1.42;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+      transform-origin: top center;
+      transition: transform 0.2s ease;
+    }
+
+    /* Garis Ganda Kop Surat Resmi */
+    .kop-divider {
+      border-top: 3px solid #000000;
+      border-bottom: 1px solid #000000;
+      height: 5px;
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* Tabel Metadata Rata Titik Dua */
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .meta-table td {
+      vertical-align: top;
+      padding: 1.5px 0;
+    }
+    .meta-label {
+      width: 145px;
+      white-space: nowrap;
+    }
+    .meta-colon {
+      width: 14px;
+      text-align: center;
+    }
+
+    /* Tabel Rekap Keuangan Resmi */
+    .finance-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 10px;
+      font-size: 10.5pt;
+    }
+    .finance-table th,
+    .finance-table td {
+      border: 1px solid #000000;
+      padding: 5px 7px;
+      vertical-align: middle;
+    }
+    .finance-table th {
+      background-color: #f1f5f9;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .doc-justify {
+      text-align: justify;
+      text-justify: inter-word;
+    }
+
+    /* === DATABASE SURAT & FITUR LEBAR/TINGGI KOLOM === */
+    .db-table-wrap {
+      overflow: auto;
+      max-height: 360px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    .surat-db-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+
+    .surat-db-table th,
+    .surat-db-table td {
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .surat-db-table th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #1B4D3E;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      user-select: none;
+    }
+
+    .surat-db-table th .col-code {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: #FDE68A;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .col-resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .col-resizer:hover,
+    .col-resizer.resizing {
+      background: #C9A227;
+    }
+
+    .row-resizer {
+      display: inline-block;
+      width: 14px;
+      height: 6px;
+      cursor: row-resize;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .row-resizer:hover {
+      background: #0B6E4F;
+    }
+
+    .surat-db-table.wrap-text th,
+    .surat-db-table.wrap-text td {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* CSS KHUSUS CETAK / SIMPAN PDF A4 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      #app-header,
+      #editor-panel,
+      #preview-toolbar,
+      #toast-notification,
+      .no-print {
+        display: none !important;
+      }
+
+      #main-workspace,
+      #preview-panel,
+      #preview-scroll-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+
+      #paper-zoom-wrapper {
+        transform: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 210mm !important;
+        height: auto !important;
+      }
+
+      .a4-paper {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 16mm 20mm 18mm 22mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        transform: none !important;
+      }
+
+      .finance-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-emerald-850 selection:text-white">
+
+  <!-- HEADER APLIKASI -->
+  <header id="app-header" class="bg-emerald-920 text-white border-b border-emerald-950 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-850 border border-gold-500/50 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg tracking-tight leading-none">GENSURAT</h1>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/40">
+              v2.3 Dynamic Sheet DB
+            </span>
+          </div>
+          <p class="text-xs text-emerald-200/80 mt-0.5 hidden sm:block">Yayasan Darul Muttaqien &bull; Generator Surat &amp; Administrasi Sekolah/Madrasah</p>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Switcher -->
+      <div class="flex lg:hidden bg-emerald-950/70 p-1 rounded-xl border border-emerald-800">
+        <button type="button" id="tab-btn-form" onclick="switchMobileTab('form')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-850 text-white shadow">
+          Formulir
+        </button>
+        <button type="button" id="tab-btn-preview" onclick="switchMobileTab('preview')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:text-white">
+          Pratinjau A4
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" onclick="fillSampleData()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-850 hover:bg-emerald-800 text-emerald-50 border border-emerald-700 transition cursor-pointer" title="Isi formulir dengan contoh data siap pakai">
+          <i data-lucide="sparkles" class="w-4 h-4 text-gold-400"></i>
+          <span class="hidden md:inline">Isi Contoh Data</span>
+        </button>
+
+        <button type="button" onclick="printDocument()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gold-500 hover:bg-gold-400 text-emerald-950 shadow-md transition cursor-pointer">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT-SCREEN WORKSPACE -->
+  <main id="main-workspace" class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:h-[calc(100vh-4rem)] overflow-hidden">
+    
+    <!-- PANEL KIRI: KONFIGURASI, FORMULIR DINAMIS & DATABASE SURAT -->
+    <section id="editor-panel" class="w-full lg:w-[46%] xl:w-[44%] h-full overflow-y-auto bg-white border-r border-slate-200 p-4 sm:p-6 space-y-5">
+      
+      <!-- 1. PILIH JENIS SURAT -->
+      <div class="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <label class="text-xs font-bold uppercase tracking-wider text-emerald-920 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-850 text-white inline-flex items-center justify-center text-[11px]">1</span>
+            Pilih Jenis Template Surat
+          </label>
+          <span id="template-category-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-920">
+            Keuangan Santri
+          </span>
+        </div>
+
+        <div class="mb-2.5 relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="template-search-input" oninput="renderTemplateSelector()" placeholder="Cari jenis surat (misal: izin, kelulusan, panggilan, guru)..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[250px] overflow-y-auto pr-1" id="template-selector-grid">
+          <!-- Diisi via JavaScript -->
+        </div>
+      </div>
+
+      <!-- 2. IDENTITAS LEMBAGA, KOP & PEJABAT MADRASAH (ACCORDION) -->
+      <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+        <button type="button" onclick="toggleAccordion('kop-accordion')" class="w-full px-4 sm:px-5 py-3.5 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left transition cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-850 text-white inline-flex items-center justify-center text-[11px] font-bold">2</span>
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-920">Kop Lembaga &amp; Pejabat Penandatangan</h2>
+              <p id="kop-summary-text" class="text-xs text-slate-500 truncate max-w-[260px] sm:max-w-[340px]">YAYASAN DARUL MUTTAQIEN</p>
+            </div>
+          </div>
+          <i id="kop-accordion-icon" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform duration-200"></i>
+        </button>
+
+        <div id="kop-accordion" class="hidden p-4 sm:p-5 border-t border-slate-200 space-y-4 bg-white">
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Yayasan / Lembaga</label>
+              <input type="text" id="cfg-nama-lembaga" value="YAYASAN DARUL MUTTAQIEN" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850 font-semibold uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan Pendidikan / Sekolah / Madrasah</label>
+              <input type="text" id="cfg-sub-lembaga" value="MADRASAH DINIYAH TAKMILIYAH AWALIYAH (MDTA) DARUL MUTTAQIEN" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                <input type="text" id="cfg-alamat-lembaga" value="Talang Pangeran, Kec. Pemulutan Barat, Kab. Ogan Ilir, Sumatera Selatan" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Kontak / Website</label>
+                <input type="text" id="cfg-kontak-lembaga" value="Web: darulmuttaqien.my.id | Email: admin@darulmuttaqien.my.id" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat / Kota Terbit Surat</label>
+              <input type="text" id="cfg-kota-terbit" value="Talang Pangeran" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah / Mudir</label>
+              <input type="text" id="cfg-nama-mudir" value="Ust. H. Ahmad Fauzan, S.Pd.I" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Wali Kelas</label>
+              <input type="text" id="cfg-nama-walikelas" value="Ust. Muhammad Awwabien, S.Pd" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Bendahara</label>
+              <input type="text" id="cfg-nama-bendahara" value="Ustadzah Siti Aminah, S.E" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan Utama (Surat Umum)</label>
+              <input type="text" id="cfg-jabatan-ttd" value="Kepala Madrasah / Mudir" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penandatangan (Surat Umum)</label>
+              <input type="text" id="cfg-nama-ttd" value="Ust. H. Ahmad Fauzan, S.Pd.I" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="cfg-show-ttd" checked onchange="syncAndRender()" class="w-4 h-4 rounded text-emerald-850 focus:ring-emerald-850" />
+              <span class="text-xs font-medium text-slate-700">Tampilkan Tanda Tangan Digital</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="cfg-show-stempel" checked onchange="syncAndRender()" class="w-4 h-4 rounded text-emerald-850 focus:ring-emerald-850" />
+              <span class="text-xs font-medium text-slate-700">Tampilkan Stempel Lembaga</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. REGISTRASI NOMOR & TANGGAL SURAT -->
+      <div class="border border-slate-200 rounded-2xl p-4 sm:p-5 bg-white space-y-3">
+        <label class="text-xs font-bold uppercase tracking-wider text-emerald-920 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-emerald-850 text-white inline-flex items-center justify-center text-[11px]">3</span>
+          Registrasi Nomor &amp; Tanggal Surat
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-7">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Surat Otomatis</label>
+            <div class="flex rounded-xl shadow-xs">
+              <input type="text" id="doc-nomor-surat" oninput="syncAndRender()" class="w-full px-3 py-2 text-sm font-mono rounded-l-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+              <button type="button" onclick="regenerateNomorSurat()" title="Generate Nomor Urut Baru" class="px-3 bg-slate-100 hover:bg-slate-200 border border-l-0 border-slate-300 rounded-r-xl text-slate-700 transition cursor-pointer flex items-center justify-center">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Surat</label>
+            <input type="date" id="doc-tanggal-raw" onchange="syncAndRender()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. FORMULIR DINAMIS ISI SURAT -->
+      <div class="border border-slate-200 rounded-2xl p-4 sm:p-5 bg-white space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <label class="text-xs font-bold uppercase tracking-wider text-emerald-920 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-850 text-white inline-flex items-center justify-center text-[11px]">4</span>
+            <span id="dynamic-form-title">Detail Isi Surat</span>
+          </label>
+          <button type="button" onclick="resetCurrentForm()" class="text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset Form
+          </button>
+        </div>
+
+        <div id="dynamic-fields-container" class="space-y-3.5">
+          <!-- Dirender dinamis oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- 5. PANEL DATABASE SURAT & PENGATUR UKURAN KOLOM/BARIS -->
+      <section id="surat-database-panel" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-920 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-850 text-white inline-flex items-center justify-center text-[11px]">5</span>
+              Header Database Surat &amp; Tata Letak Kolom
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Tarik garis kanan header untuk lebar kolom, atau gunakan tombol rapikan otomatis.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="autoFitColumnsAndRows()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-850 hover:bg-emerald-920 text-white transition cursor-pointer">
+              Rapikan Otomatis
+            </button>
+            <button type="button" onclick="toggleWrapMode()" id="btn-wrap-mode" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer">
+              Wrap Teks: OFF
+            </button>
+            <button type="button" onclick="resetDbLayout()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer">
+              Reset Ukuran
+            </button>
+          </div>
+        </div>
+
+        <!-- Kontrol Presisi Lebar & Tinggi Kolom/Baris -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+          <div>
+            <label for="db-col-select" class="block font-semibold text-slate-700 mb-1">Pilih Kolom Header</label>
+            <select id="db-col-select" onchange="syncColWidthInput()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            </select>
+          </div>
+
+          <div>
+            <label for="db-col-width-input" class="block font-semibold text-slate-700 mb-1">
+              Lebar Kolom (<span id="db-col-width-val">160</span> px)
+            </label>
+            <div class="flex items-center gap-2">
+              <input type="range" id="db-col-width-range" min="70" max="420" step="5" value="160" oninput="setSelectedColWidth(this.value)" class="flex-1 accent-emerald-850" />
+              <input type="number" id="db-col-width-input" min="70" max="600" value="160" oninput="setSelectedColWidth(this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label for="db-row-height-input" class="block font-semibold text-slate-700 mb-1">
+              Tinggi Baris (<span id="db-row-height-val">36</span> px)
+            </label>
+            <div class="flex items-center gap-2">
+              <input type="range" id="db-row-height-range" min="28" max="140" step="2" value="36" oninput="setAllRowHeight(this.value)" class="flex-1 accent-emerald-850" />
+              <input type="number" id="db-row-height-input" min="28" max="240" value="36" oninput="setAllRowHeight(this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- KONEKSI GOOGLE SHEETS / APPS SCRIPT -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200/80 text-xs">
+          <div class="flex-1">
+            <input
+              type="url"
+              id="gs-webapp-url"
+              value="https://script.google.com/macros/s/AKfycbyrofeUU_7pn_Nwqq5RVcclQMFq7eEUOKWfRENqkHTFVyytzKLHvIq8C5Gd0EuyC8h2/exec"
+              placeholder="Tempel URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)"
+              onchange="saveGasUrl()"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-850/30 font-mono text-[11px]"
+            />
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="loadFromGoogleSheets()" class="px-3 py-1.5 rounded-lg font-semibold bg-white hover:bg-slate-50 text-emerald-920 border border-emerald-300 transition cursor-pointer">
+              Muat Sheet
+            </button>
+            <button type="button" onclick="syncAllToGoogleSheets()" class="px-3 py-1.5 rounded-lg font-semibold bg-gold-500 hover:bg-gold-400 text-emerald-950 transition cursor-pointer">
+              Simpan ke Sheet
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabel Header & Data Surat -->
+        <div class="db-table-wrap">
+          <table id="surat-db-table" class="surat-db-table">
+            <thead id="surat-db-thead"></thead>
+            <tbody id="surat-db-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Footer Info -->
+      <div class="text-center text-xs text-slate-400 pb-6">
+        GENSURAT &bull; Yayasan Darul Muttaqien &bull; Standar Kertas A4 (210 &times; 297 mm)
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: PRATINJAU KERTAS A4 REAL-TIME -->
+    <section id="preview-panel" class="hidden lg:flex flex-col w-full lg:w-[54%] xl:w-[56%] h-full bg-slate-200/80 relative">
+      
+      <!-- Toolbar Kontrol Pratinjau -->
+      <div id="preview-toolbar" class="bg-white/90 backdrop-blur-xs border-b border-slate-300 px-4 py-2.5 flex items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+          <span class="font-medium">Pratinjau Langsung A4</span>
+          <span class="hidden sm:inline text-slate-400">(210mm &times; 297mm)</span>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button type="button" onclick="adjustZoom(-0.1)" class="p-1.5 rounded-lg hover:bg-white text-slate-700 transition cursor-pointer" title="Perkecil">
+            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="zoom-level-label" class="text-xs font-semibold text-slate-700 w-12 text-center select-none">85%</span>
+          <button type="button" onclick="adjustZoom(0.1)" class="p-1.5 rounded-lg hover:bg-white text-slate-700 transition cursor-pointer" title="Perbesar">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" onclick="fitZoomToContainer()" class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-medium text-slate-600 border-l border-slate-200 ml-0.5 cursor-pointer" title="Sesuaikan Lebar Layar">
+            Pas
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Scroll Kertas A4 -->
+      <div id="preview-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+        <div id="paper-zoom-wrapper" class="transition-all duration-200">
+          
+          <!-- LEMBAR KERTAS A4 NYATA -->
+          <article id="a4-document" class="a4-paper">
+            
+            <!-- KOP SURAT RESMI DENGAN EMBEDDED SVG LOGO DARUL MUTTAQIEN -->
+            <header class="flex items-center gap-4">
+              <div class="shrink-0">
+                <svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="3" y="3" width="74" height="74" rx="18" fill="#1B4D3E"/>
+                  <rect x="7" y="7" width="66" height="66" rx="14" stroke="#C9A227" stroke-width="2"/>
+                  <polygon points="40,12 48,32 68,40 48,48 40,68 32,48 12,40 32,32" stroke="#C9A227" stroke-width="2" fill="#0B6E4F"/>
+                  <rect x="23" y="23" width="34" height="34" rx="4" stroke="#FFFFFF" stroke-width="1.6" fill="none"/>
+                  <path d="M28 46C32.5 43.8 36.5 44.5 40 46.8C43.5 44.5 47.5 43.8 52 46V34C47.5 31.8 43.5 32.5 40 34.8C36.5 32.5 32.5 31.8 28 34V46Z" fill="#C9A227"/>
+                  <circle cx="40" cy="26" r="2.2" fill="#FFFFFF"/>
+                </svg>
+              </div>
+
+              <div class="flex-1 text-center leading-tight">
+                <div id="prev-nama-lembaga" class="font-bold text-[15pt] tracking-wide uppercase text-black">
+                  YAYASAN DARUL MUTTAQIEN
+                </div>
+                <div id="prev-sub-lembaga" class="font-bold text-[10.8pt] uppercase mt-0.5 text-black">
+                  MADRASAH DINIYAH TAKMILIYAH AWALIYAH (MDTA) DARUL MUTTAQIEN
+                </div>
+                <div id="prev-alamat-lembaga" class="text-[9.5pt] mt-1 text-black">
+                  Talang Pangeran, Kec. Pemulutan Barat, Kab. Ogan Ilir, Sumatera Selatan
+                </div>
+                <div id="prev-kontak-lembaga" class="text-[9pt] italic text-black">
+                  Web: darulmuttaqien.my.id | Email: admin@darulmuttaqien.my.id
+                </div>
+              </div>
+            </header>
+
+            <!-- Garis Ganda Kop -->
+            <div class="kop-divider"></div>
+
+            <!-- KONTEN SURAT DINAMIS -->
+            <div id="prev-body-container" class="text-[11.5pt] text-black">
+              <!-- Diisi oleh JavaScript -->
+            </div>
+
+            <!-- BLOK TANDA TANGAN DINAMIS -->
+            <div id="prev-signature-container" class="mt-6 break-inside-avoid">
+              <!-- Diisi oleh JavaScript -->
+            </div>
+
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NOTIFIKASI TOAST -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-emerald-950 text-white px-4 py-3 rounded-xl shadow-lg border border-gold-500/40 flex items-center gap-2.5 text-sm">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-gold-400"></i>
+      <span id="toast-message">Contoh data berhasil dimuat</span>
+    </div>
+  </div>
+<script>
+    // =========================================================================
+    // 1. DEFINISI TEMPLATE SURAT RESMI SEKOLAH & MADRASAH (13 TEMPLATE)
+    // =========================================================================
+    const TPL_CACHE_KEY = 'gensurat_dm_templates_cache_v1';
+
+    // Fallback awal jika cache kosong & belum terhubung ke Sheet
+    const FALLBACK_TEMPLATES = {
+      izin_siswa: {
+        id: 'izin_siswa',
+        name: 'Surat Izin / Dispensasi Siswa',
+        shortName: 'Surat Izin Siswa',
+        category: 'Pendidikan',
+        code: 'IZN-SIS',
+        icon: 'file-text',
+        signatureMode: 'single',
+        fields: [
+          { id: 'nama_siswa', label: 'Nama Siswa', type: 'text', placeholder: 'Contoh: Muhammad Rizky' },
+          { id: 'kelas', label: 'Kelas', type: 'text', placeholder: 'Contoh: VIII A' },
+          { id: 'hari_tanggal', label: 'Hari/Tanggal', type: 'text', placeholder: 'Contoh: Selasa, 8 Desember 2026' },
+          { id: 'keperluan', label: 'Keperluan', type: 'textarea', rows: 2, placeholder: 'Keperluan izin...' }
+        ],
+        htmlTemplate: '<p>Nomor: {{nomor_surat}} | Tanggal: {{tanggal_surat}}</p><p>Menerangkan bahwa <b>{{nama_siswa}}</b> (Kelas {{kelas}}) diberikan izin pada {{hari_tanggal}} untuk keperluan: {{keperluan}}.</p>',
+        sampleData: {
+          nama_siswa: 'Muhammad Rizky',
+          kelas: 'VIII A',
+          hari_tanggal: 'Selasa, 8 Desember 2026',
+          keperluan: 'Mengikuti lomba tingkat kabupaten'
+        }
+      }
+    };
+
+    let TEMPLATES = { ...FALLBACK_TEMPLATES };
+
+    function normalizeSheetTemplate(row) {
+      let fields = [];
+      let sampleData = {};
+      try {
+        fields = typeof row.daftar_field === 'string' ? JSON.parse(row.daftar_field) : (row.daftar_field || []);
+      } catch (_) { fields = []; }
+      try {
+        sampleData = typeof row.contoh_data === 'string' ? JSON.parse(row.contoh_data) : (row.contoh_data || {});
+      } catch (_) { sampleData = {}; }
+
+      const id = String(row.id_template || '').trim();
+      return {
+        id,
+        name: row.nama_surat || id,
+        shortName: row.nama_surat || id,
+        category: row.kategori || 'Administrasi Umum',
+        code: row.kode_nomor || 'SRT',
+        icon: 'file-text',
+        signatureMode: row.mode_ttd === 'walikelas_mudir' ? 'walikelas_mudir' : 'single',
+        fields: fields.map(f => ({
+          id: f.id,
+          label: f.label || f.id,
+          type: f.type || 'text',
+          rows: f.rows || 2,
+          placeholder: f.placeholder || ''
+        })),
+        htmlTemplate: row.isi_template_html || '',
+        sampleData
+      };
+    }
+
+    async function syncTemplatesFromSheet() {
+      // 1. Muat dari cache lokal dulu agar instan
+      const cachedRaw = localStorage.getItem(TPL_CACHE_KEY);
+      let loadedMap = { ...FALLBACK_TEMPLATES };
+
+      if (cachedRaw) {
+        try {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && Object.keys(parsed).length > 0) {
+            loadedMap = parsed;
+          }
+        } catch (_) {}
+      }
+
+      TEMPLATES = loadedMap;
+      Object.keys(TEMPLATES).forEach(k => {
+        if (!formDataStore[k]) formDataStore[k] = { ...TEMPLATES[k].sampleData };
+      });
+
+      // 2. Ambil versi terbaru dari Google Sheets
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return;
+
+      try {
+        const res = await fetch(`${gasUrl}?action=getTemplates`);
+        const json = await res.json();
+        const list = json.templates || [];
+        if (Array.isArray(list) && list.length > 0) {
+          const freshMap = {};
+          list.forEach(item => {
+            const norm = normalizeSheetTemplate(item);
+            if (norm.id) {
+              freshMap[norm.id] = norm;
+              if (!formDataStore[norm.id]) {
+                formDataStore[norm.id] = { ...norm.sampleData };
+              }
+            }
+          });
+          if (Object.keys(freshMap).length > 0) {
+            TEMPLATES = freshMap;
+            localStorage.setItem(TPL_CACHE_KEY, JSON.stringify(freshMap));
+            if (!TEMPLATES[currentTemplateId]) {
+              currentTemplateId = Object.keys(TEMPLATES)[0];
+            }
+            renderTemplateSelector();
+            renderDynamicFields();
+            syncAndRender();
+          }
+        }
+      } catch (err) {
+        console.warn('Menggunakan cache template lokal:', err);
+      }
+    }
+
+    function renderTemplateVariables(htmlStr, dataObj, ctx) {
+      const allVars = {
+        nomor_surat: ctx.nomorSurat || '-',
+        tanggal_surat: ctx.tanggalIndo || '-',
+        kota_terbit: ctx.kotaTerbit || '',
+        nama_lembaga: ctx.namaLembaga || '',
+        sub_lembaga: ctx.subLembaga || '',
+        ...(dataObj || {})
+      };
+
+      return String(htmlStr || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
+        const val = allVars[key] ?? '';
+        return escapeHtml(val).replace(/\n/g, '<br>');
+      });
+    }
+
+    // =========================================================================
+    // 2. STATE APLIKASI & DATABASE SURAT
+    // =========================================================================
+    const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzcUwJObOFa7P8H9MiYfgNEMQi7quJU1SCxBoztnHA_zu8dZ_F2lQir9VJfFn27bUNQ/exec';
+    const GS_URL_STORAGE_KEY = 'gensurat_dm_gas_url_v1';
+
+    let currentTemplateId = 'izin_siswa';
+    let sequenceCounter = 1;
+    let formDataStore = {};
+    let currentZoom = 0.85;
+
+    const BULAN_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const BULAN_ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+    const SURAT_DB_HEADERS = [
+      { key: 'id_surat',      label: 'ID Surat',       field: 'id_surat',      defaultWidth: 110 },
+      { key: 'no_surat',      label: 'Nomor Surat',    field: 'no_surat',      defaultWidth: 185 },
+      { key: 'tgl_surat',     label: 'Tanggal Surat',  field: 'tgl_surat',     defaultWidth: 135 },
+      { key: 'jenis_surat',   label: 'Jenis Surat',   field: 'jenis_surat',   defaultWidth: 170 },
+      { key: 'perihal',       label: 'Perihal / Hal',  field: 'perihal',       defaultWidth: 230 },
+      { key: 'tujuan',        label: 'Tujuan / Pihak', field: 'tujuan',        defaultWidth: 195 },
+      { key: 'penandatangan', label: 'Penandatangan',  field: 'penandatangan', defaultWidth: 180 },
+      { key: 'status',        label: 'Status Arsip',   field: 'status',        defaultWidth: 120 }
+    ];
+
+    const dbLayoutState = {
+      colWidths: {},
+      rowHeight: 36,
+      wrapText: false,
+      selectedColKey: SURAT_DB_HEADERS[0].key
+    };
+
+    let sampleSuratRows = [
+      {
+        id_surat: 'SRT-001',
+        no_surat: '001/IZN-SIS/DM/XII/2026',
+        tgl_surat: '2026-12-07',
+        jenis_surat: 'Surat Izin Siswa',
+        perihal: 'Surat Izin / Dispensasi Kehadiran Siswa',
+        tujuan: 'Bapak/Ibu Dewan Guru Pengajar & Wali Kelas VIII A',
+        penandatangan: 'Ust. H. Ahmad Fauzan, S.Pd.I',
+        status: 'Aktif'
+      }
+    ];
+
+    // =========================================================================
+    // 3. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const dateInput = document.getElementById('doc-tanggal-raw');
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+      initGasUrlField();
+      initSuratDatabaseHeader();
+
+      await syncTemplatesFromSheet();
+
+      Object.keys(TEMPLATES).forEach(key => {
+        if (!formDataStore[key]) {
+          formDataStore[key] = { ...TEMPLATES[key].sampleData };
+        }
+      });
+
+      if (!TEMPLATES[currentTemplateId]) {
+        currentTemplateId = Object.keys(TEMPLATES)[0] || 'izin_siswa';
+      }
+
+      renderTemplateSelector();
+      selectTemplate(currentTemplateId, false);
+      fitZoomToContainer();
+      if (window.lucide) lucide.createIcons();
+
+      if (getGasUrl()) {
+        loadFromGoogleSheets();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        document.getElementById('editor-panel').classList.remove('hidden');
+        document.getElementById('preview-panel').classList.remove('hidden');
+      }
+    });
+
+    // =========================================================================
+    // 4. NAVIGASI TEMPLATE & RENDER FORMULIR DINAMIS
+    // =========================================================================
+    function renderTemplateSelector() {
+      const container = document.getElementById('template-selector-grid');
+      const keyword = (document.getElementById('template-search-input')?.value || '').toLowerCase().trim();
+      container.innerHTML = '';
+
+      const filtered = Object.values(TEMPLATES).filter(tpl => {
+        if (!keyword) return true;
+        return (
+          tpl.name.toLowerCase().includes(keyword) ||
+          tpl.shortName.toLowerCase().includes(keyword) ||
+          tpl.category.toLowerCase().includes(keyword)
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-2 text-center py-4 text-xs text-slate-400">Jenis surat tidak ditemukan.</div>`;
+        return;
+      }
+
+      filtered.forEach(tpl => {
+        const isActive = tpl.id === currentTemplateId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectTemplate(tpl.id, true);
+        btn.className = `flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition cursor-pointer ${
+          isActive
+            ? 'bg-emerald-920 text-white border-emerald-920 shadow-sm'
+            : 'bg-white hover:bg-emerald-50/70 text-slate-700 border-slate-200'
+        }`;
+
+        btn.innerHTML = `
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+            isActive ? 'bg-emerald-850 text-gold-400' : 'bg-slate-100 text-emerald-850'
+          }">
+            <i data-lucide="${tpl.icon}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">${tpl.shortName}</div>
+            <div class="text-[10px] truncate ${isActive ? 'text-emerald-200' : 'text-slate-400'}">${tpl.category}</div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function selectTemplate(templateId, showFeedback = false) {
+      currentTemplateId = templateId;
+      const tpl = TEMPLATES[templateId];
+
+      document.getElementById('template-category-badge').textContent = tpl.category;
+      document.getElementById('dynamic-form-title').textContent = `Formulir: ${tpl.name}`;
+
+      renderTemplateSelector();
+      generateNomorSurat();
+      renderDynamicFields();
+      syncAndRender();
+
+      if (showFeedback) {
+        showToast(`Template beralih ke ${tpl.name}`);
+      }
+    }
+
+    function renderDynamicFields() {
+      const tpl = TEMPLATES[currentTemplateId];
+      const container = document.getElementById('dynamic-fields-container');
+      const currentValues = formDataStore[currentTemplateId] || {};
+
+      container.innerHTML = '';
+
+      tpl.fields.forEach(field => {
+        const wrapper = document.createElement('div');
+        const val = currentValues[field.id] ?? '';
+        const labelHtml = `<label for="fld-${field.id}" class="block text-xs font-semibold text-slate-700 mb-1">${field.label}</label>`;
+
+        if (field.type === 'textarea') {
+          wrapper.innerHTML = `
+            ${labelHtml}
+            <textarea
+              id="fld-${field.id}"
+              rows="${field.rows || 3}"
+              placeholder="${escapeHtmlAttr(field.placeholder)}"
+              oninput="handleFieldInput('${field.id}', this.value)"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850 leading-relaxed"
+            >${escapeHtml(val)}</textarea>
+          `;
+        } else if (field.type === 'number') {
+          wrapper.innerHTML = `
+            ${labelHtml}
+            <input
+              type="number"
+              min="0"
+              id="fld-${field.id}"
+              value="${escapeHtmlAttr(val)}"
+              placeholder="${escapeHtmlAttr(field.placeholder)}"
+              oninput="handleFieldInput('${field.id}', this.value)"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850"
+            />
+          `;
+        } else {
+          wrapper.innerHTML = `
+            ${labelHtml}
+            <input
+              type="text"
+              id="fld-${field.id}"
+              value="${escapeHtmlAttr(val)}"
+              placeholder="${escapeHtmlAttr(field.placeholder)}"
+              oninput="handleFieldInput('${field.id}', this.value)"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-850/30 focus:border-emerald-850"
+            />
+          `;
+        }
+
+        container.appendChild(wrapper);
+      });
+    }
+
+    function handleFieldInput(fieldId, value) {
+      if (!formDataStore[currentTemplateId]) {
+        formDataStore[currentTemplateId] = {};
+      }
+      formDataStore[currentTemplateId][fieldId] = value;
+      syncAndRender();
+    }
+function fillSampleData() {
+      const tpl = TEMPLATES[currentTemplateId];
+      formDataStore[currentTemplateId] = { ...tpl.sampleData };
+      renderDynamicFields();
+      syncAndRender();
+      showToast(`Contoh data "${tpl.shortName}" berhasil dimuat`);
+    }
+
+    function resetCurrentForm() {
+      const tpl = TEMPLATES[currentTemplateId];
+      formDataStore[currentTemplateId] = {};
+      tpl.fields.forEach(f => {
+        formDataStore[currentTemplateId][f.id] = '';
+      });
+      renderDynamicFields();
+      syncAndRender();
+      showToast('Formulir dikosongkan');
+    }
+
+    // =========================================================================
+    // 5. GENERATOR NOMOR SURAT & FORMAT TANGGAL INDONESIA
+    // =========================================================================
+    function generateNomorSurat() {
+      const tpl = TEMPLATES[currentTemplateId];
+      const rawDate = document.getElementById('doc-tanggal-raw').value;
+      let monthIdx = new Date().getMonth();
+      let year = new Date().getFullYear();
+
+      if (rawDate && rawDate.includes('-')) {
+        const parts = rawDate.split('-');
+        year = parseInt(parts[0], 10);
+        monthIdx = parseInt(parts[1], 10) - 1;
+      }
+
+      const seqStr = String(sequenceCounter).padStart(3, '0');
+      const bulanRomawi = BULAN_ROMAWI[monthIdx] || 'XII';
+      const nomor = `${seqStr}/${tpl.code}/DM/${bulanRomawi}/${year}`;
+      document.getElementById('doc-nomor-surat').value = nomor;
+    }
+
+    function regenerateNomorSurat() {
+      sequenceCounter += 1;
+      generateNomorSurat();
+      syncAndRender();
+      showToast('Nomor urut surat diperbarui');
+    }
+
+    function formatTanggalIndo(rawDateStr) {
+      if (!rawDateStr || !rawDateStr.includes('-')) return '07 Desember 2026';
+      const [y, m, d] = rawDateStr.split('-').map(Number);
+      const namaBulan = BULAN_ID[(m - 1)] || 'Desember';
+      return `${String(d).padStart(2, '0')} ${namaBulan} ${y}`;
+    }
+
+    function formatRupiah(angka) {
+      const num = Number(angka) || 0;
+      return 'Rp' + num.toLocaleString('id-ID');
+    }
+
+    // =========================================================================
+    // 6. SINKRONISASI & RENDER PRATINJAU KERTAS A4 REAL-TIME
+    // =========================================================================
+    function syncAndRender() {
+      // 1. Update Kop Surat
+      const namaLembaga = document.getElementById('cfg-nama-lembaga').value || 'YAYASAN DARUL MUTTAQIEN';
+      const subLembaga = document.getElementById('cfg-sub-lembaga').value || '';
+      const alamatLembaga = document.getElementById('cfg-alamat-lembaga').value || '';
+      const kontakLembaga = document.getElementById('cfg-kontak-lembaga').value || '';
+
+      document.getElementById('prev-nama-lembaga').textContent = namaLembaga;
+      document.getElementById('prev-sub-lembaga').textContent = subLembaga;
+      document.getElementById('prev-alamat-lembaga').textContent = alamatLembaga;
+      document.getElementById('prev-kontak-lembaga').textContent = kontakLembaga;
+      document.getElementById('kop-summary-text').textContent = namaLembaga;
+
+      // 2. Siapkan Variabel Umum
+      const tpl = TEMPLATES[currentTemplateId];
+      const data = formDataStore[currentTemplateId] || {};
+      const nomorSurat = document.getElementById('doc-nomor-surat').value || '-';
+      const rawDate = document.getElementById('doc-tanggal-raw').value;
+      const tanggalIndo = formatTanggalIndo(rawDate);
+      const kotaTerbit = document.getElementById('cfg-kota-terbit').value || 'Talang Pangeran';
+
+      const bodyContainer = document.getElementById('prev-body-container');
+      bodyContainer.innerHTML = buildLetterBodyHtml(currentTemplateId, data, {
+        nomorSurat,
+        tanggalIndo,
+        kotaTerbit,
+        namaLembaga,
+        subLembaga
+      });
+
+      // 3. Render Blok Tanda Tangan
+      renderSignatureBlock(tpl.signatureMode, kotaTerbit, tanggalIndo);
+    }
+
+    function buildLetterBodyHtml(tplId, d, ctx) {
+      const tpl = TEMPLATES[tplId];
+      if (tpl && tpl.htmlTemplate) {
+        return renderTemplateVariables(tpl.htmlTemplate, d, ctx);
+      }
+      return '';
+    }
+
+    function renderSignatureBlock(mode, kotaTerbit, tanggalIndo) {
+      const container = document.getElementById('prev-signature-container');
+      const showTtd = document.getElementById('cfg-show-ttd').checked;
+      const showStempel = document.getElementById('cfg-show-stempel').checked;
+
+      const namaMudir = document.getElementById('cfg-nama-mudir').value || 'Ust. H. Ahmad Fauzan, S.Pd.I';
+      const namaWaliKelas = document.getElementById('cfg-nama-walikelas').value || 'Ust. Muhammad Awwabien, S.Pd';
+      const jabatanUmum = document.getElementById('cfg-jabatan-ttd').value || 'Kepala Madrasah / Mudir';
+      const namaUmum = document.getElementById('cfg-nama-ttd').value || namaMudir;
+
+      const svgStempel = showStempel ? `
+        <svg class="absolute -left-10 -top-3 w-24 h-24 opacity-80 pointer-events-none" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1B4D3E" stroke-width="2.5"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#1B4D3E" stroke-width="1"/>
+          <text x="60" y="34" text-anchor="middle" font-size="8" font-weight="bold" fill="#1B4D3E">YAYASAN DARUL MUTTAQIEN</text>
+          <text x="60" y="63" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0B6E4F">TERDAFTAR</text>
+          <text x="60" y="92" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1B4D3E">OGAN ILIR - SUMSEL</text>
+        </svg>
+      ` : '';
+
+      const svgTtd = showTtd ? `
+        <svg class="h-14 mx-auto my-1" viewBox="0 0 160 60" fill="none">
+          <path d="M22 45 C32 15, 45 12, 42 42 C40 52, 58 22, 68 35 C75 44, 88 18, 98 36 C106 48, 125 32, 142 38" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M28 50 L130 46" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      ` : `<div class="h-16"></div>`;
+
+      if (mode === 'walikelas_mudir') {
+        container.innerHTML = `
+          <div class="text-right mb-2">${escapeHtml(kotaTerbit)}, ${escapeHtml(tanggalIndo)}</div>
+          <div class="grid grid-cols-2 gap-6 text-center">
+            <div>
+              <div>Mengetahui,</div>
+              <div>Kepala Sekolah / Mudir</div>
+              <div class="relative inline-block min-w-[160px]">
+                ${svgStempel}
+                ${svgTtd}
+              </div>
+              <div class="font-bold underline">${escapeHtml(namaMudir)}</div>
+            </div>
+            <div>
+              <div>&nbsp;</div>
+              <div>Wali Kelas</div>
+              <div class="relative inline-block min-w-[160px]">
+                ${svgTtd}
+              </div>
+              <div class="font-bold underline">${escapeHtml(namaWaliKelas)}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="flex justify-end">
+            <div class="text-center min-w-[230px]">
+              <div>${escapeHtml(kotaTerbit)}, ${escapeHtml(tanggalIndo)}</div>
+              <div>${escapeHtml(jabatanUmum)},</div>
+              <div class="relative inline-block min-w-[160px]">
+                ${svgStempel}
+                ${svgTtd}
+              </div>
+              <div class="font-bold underline">${escapeHtml(namaUmum)}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. DATABASE SURAT & PENGATUR LEBAR KOLOM / TINGGI BARIS
+    // =========================================================================
+    function initSuratDatabaseHeader() {
+      const colSelect = document.getElementById('db-col-select');
+      colSelect.innerHTML = '';
+
+      SURAT_DB_HEADERS.forEach(col => {
+        dbLayoutState.colWidths[col.key] = col.defaultWidth;
+        const opt = document.createElement('option');
+        opt.value = col.key;
+        opt.textContent = `${col.label} (${col.field})`;
+        colSelect.appendChild(opt);
+      });
+
+      syncColWidthInput();
+      renderSuratDbTable();
+    }
+
+    function renderSuratDbTable() {
+      const thead = document.getElementById('surat-db-thead');
+      const tbody = document.getElementById('surat-db-tbody');
+
+      // Render Header dengan Col-Resizer
+      let headHtml = '<tr>';
+      SURAT_DB_HEADERS.forEach(col => {
+        const w = dbLayoutState.colWidths[col.key] || col.defaultWidth;
+        headHtml += `
+          <th data-col-key="${col.key}" style="width:${w}px; min-width:${w}px; max-width:${w}px; position:sticky;">
+            <span>${escapeHtml(col.label)}</span>
+            <span class="col-code">${escapeHtml(col.field)}</span>
+            <span class="col-resizer" onmousedown="startColResize(event, '${col.key}')" title="Seret untuk ubah lebar kolom"></span>
+          </th>
+        `;
+      });
+      headHtml += '</tr>';
+      thead.innerHTML = headHtml;
+
+      // Render Rows
+      if (sampleSuratRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${SURAT_DB_HEADERS.length}" class="text-center text-slate-400 py-4">Belum ada arsip surat di database.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sampleSuratRows.map((row, rIdx) => {
+        const h = dbLayoutState.rowHeight;
+        const cells = SURAT_DB_HEADERS.map((col, cIdx) => {
+          const w = dbLayoutState.colWidths[col.key] || col.defaultWidth;
+          const val = row[col.field] ?? '-';
+          const rowHandle = cIdx === 0
+            ? `<span class="row-resizer" onmousedown="startRowResize(event)" title="Seret untuk ubah tinggi baris"></span>`
+            : '';
+          return `<td style="width:${w}px; min-width:${w}px; max-width:${w}px; height:${h}px;">${escapeHtml(val)}${rowHandle}</td>`;
+        }).join('');
+        return `<tr class="hover:bg-emerald-50/50 cursor-pointer" onclick="loadRowIntoForm(${rIdx})">${cells}</tr>`;
+      }).join('');
+    }
+
+    function syncColWidthInput() {
+      const key = document.getElementById('db-col-select').value;
+      dbLayoutState.selectedColKey = key;
+      const w = dbLayoutState.colWidths[key] || 160;
+      document.getElementById('db-col-width-range').value = w;
+      document.getElementById('db-col-width-input').value = w;
+      document.getElementById('db-col-width-val').textContent = w;
+    }
+
+    function setSelectedColWidth(val) {
+      const width = Math.max(70, Math.min(600, parseInt(val, 10) || 160));
+      const key = dbLayoutState.selectedColKey;
+      dbLayoutState.colWidths[key] = width;
+      document.getElementById('db-col-width-range').value = Math.min(420, width);
+      document.getElementById('db-col-width-input').value = width;
+      document.getElementById('db-col-width-val').textContent = width;
+      renderSuratDbTable();
+    }
+
+    function setAllRowHeight(val) {
+      const height = Math.max(28, Math.min(240, parseInt(val, 10) || 36));
+      dbLayoutState.rowHeight = height;
+      document.getElementById('db-row-height-range').value = Math.min(140, height);
+      document.getElementById('db-row-height-input').value = height;
+      document.getElementById('db-row-height-val').textContent = height;
+      renderSuratDbTable();
+    }
+
+    function startColResize(e, colKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = dbLayoutState.colWidths[colKey] || 160;
+      document.getElementById('db-col-select').value = colKey;
+      dbLayoutState.selectedColKey = colKey;
+
+      const onMouseMove = (moveEvent) => {
+        const delta = moveEvent.clientX - startX;
+        setSelectedColWidth(startW + delta);
+      };
+      const onMouseUp = () => {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    }
+
+    function startRowResize(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const startY = e.clientY;
+      const startH = dbLayoutState.rowHeight;
+
+      const onMouseMove = (moveEvent) => {
+        const delta = moveEvent.clientY - startY;
+        setAllRowHeight(startH + delta);
+      };
+      const onMouseUp = () => {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    }
+
+    function autoFitColumnsAndRows() {
+      SURAT_DB_HEADERS.forEach(col => {
+        let maxLen = col.label.length;
+        sampleSuratRows.forEach(r => {
+          const len = String(r[col.field] || '').length;
+          if (len > maxLen) maxLen = len;
+        });
+        dbLayoutState.colWidths[col.key] = Math.max(95, Math.min(340, maxLen * 7.5 + 28));
+      });
+      syncColWidthInput();
+      renderSuratDbTable();
+      showToast('Lebar kolom dirapikan otomatis');
+    }
+
+    function toggleWrapMode() {
+      dbLayoutState.wrapText = !dbLayoutState.wrapText;
+      const table = document.getElementById('surat-db-table');
+      const btn = document.getElementById('btn-wrap-mode');
+      table.classList.toggle('wrap-text', dbLayoutState.wrapText);
+      btn.textContent = `Wrap Teks: ${dbLayoutState.wrapText ? 'ON' : 'OFF'}`;
+      if (dbLayoutState.wrapText && dbLayoutState.rowHeight < 54) {
+        setAllRowHeight(54);
+      }
+    }
+
+    function resetDbLayout() {
+      SURAT_DB_HEADERS.forEach(col => {
+        dbLayoutState.colWidths[col.key] = col.defaultWidth;
+      });
+      dbLayoutState.wrapText = false;
+      document.getElementById('surat-db-table').classList.remove('wrap-text');
+      document.getElementById('btn-wrap-mode').textContent = 'Wrap Teks: OFF';
+      setAllRowHeight(36);
+      syncColWidthInput();
+      showToast('Ukuran tabel direset ke standar');
+    }
+
+    function loadRowIntoForm(rowIdx) {
+      const row = sampleSuratRows[rowIdx];
+      if (!row) return;
+      document.getElementById('doc-nomor-surat').value = row.no_surat || '';
+      if (row.tgl_surat) {
+        document.getElementById('doc-tanggal-raw').value = row.tgl_surat;
+      }
+      syncAndRender();
+      showToast(`Memuat nomor surat ${row.no_surat}`);
+    }
+
+    // =========================================================================
+    // 8. KONEKSI GOOGLE SHEETS / APPS SCRIPT WEB APP
+    // =========================================================================
+    function initGasUrlField() {
+      const saved = localStorage.getItem(GS_URL_STORAGE_KEY);
+      const input = document.getElementById('gs-webapp-url');
+      if (saved) input.value = saved;
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById('gs-webapp-url').value.trim();
+      localStorage.setItem(GS_URL_STORAGE_KEY, val);
+    }
+
+    function getGasUrl() {
+      return (document.getElementById('gs-webapp-url').value || DEFAULT_GAS_WEBAPP_URL).trim();
+    }
+
+    async function loadFromGoogleSheets() {
+      const url = getGasUrl();
+      if (!url) {
+        showToast('URL Web App Apps Script belum diisi');
+        return;
+      }
+      try {
+        showToast('Memuat arsip surat dari Google Sheets...');
+        const res = await fetch(`${url}?action=read`);
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json.data || json.rows || []);
+        if (rows.length > 0) {
+          sampleSuratRows = rows;
+          renderSuratDbTable();
+          showToast(`Berhasil memuat ${rows.length} data surat dari Sheet`);
+        } else {
+          showToast('Sheet terhubung, belum ada baris arsip baru');
+        }
+      } catch (err) {
+        console.warn('Gagal memuat dari Google Sheets:', err);
+        showToast('Mode lokal aktif (gagal menjangkau endpoint Sheet)');
+      }
+    }
+
+    async function syncAllToGoogleSheets() {
+      const url = getGasUrl();
+      const tpl = TEMPLATES[currentTemplateId];
+      const d = formDataStore[currentTemplateId] || {};
+
+      const newRecord = {
+        id_surat: `SRT-${String(sampleSuratRows.length + 1).padStart(3, '0')}`,
+        no_surat: document.getElementById('doc-nomor-surat').value,
+        tgl_surat: document.getElementById('doc-tanggal-raw').value,
+        jenis_surat: tpl.shortName,
+        perihal: d.perihal || tpl.name,
+        tujuan: d.nama_penerima || d.nama_wali_santri || d.nama_ortu || d.nama_siswa || d.nama_guru || '-',
+        penandatangan: document.getElementById('cfg-nama-ttd').value,
+        status: 'Tersimpan'
+      };
+
+      sampleSuratRows.unshift(newRecord);
+      renderSuratDbTable();
+
+      if (!url) {
+        showToast('Surat disimpan ke daftar lokal');
+        return;
+      }
+
+      try {
+        showToast('Menyimpan arsip surat ke Google Sheets...');
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'append', record: newRecord })
+        });
+        showToast('Arsip surat berhasil dikirim ke Google Sheets');
+      } catch (err) {
+        console.error(err);
+        showToast('Tersimpan lokal (periksa izin deployment Web App)');
+      }
+    }
+
+    // =========================================================================
+    // 9. KONTROL ZOOM A4, ACCORDION, TAB MOBILE & CETAK PDF
+    // =========================================================================
+    function adjustZoom(delta) {
+      currentZoom = Math.max(0.45, Math.min(1.4, Number((currentZoom + delta).toFixed(2))));
+      applyZoom();
+    }
+
+    function fitZoomToContainer() {
+      const area = document.getElementById('preview-scroll-area');
+      if (!area) return;
+      const availableWidth = area.clientWidth - 48;
+      const a4PixelWidth = 794; // 210mm pada 96dpi
+      if (availableWidth > 200) {
+        currentZoom = Math.max(0.45, Math.min(1.0, Number((availableWidth / a4PixelWidth).toFixed(2))));
+      }
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const wrapper = document.getElementById('paper-zoom-wrapper');
+      const label = document.getElementById('zoom-level-label');
+      if (wrapper) wrapper.style.transform = `scale(${currentZoom})`;
+      if (label) label.textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function toggleAccordion(id) {
+      const el = document.getElementById(id);
+      const icon = document.getElementById(`${id}-icon`);
+      if (!el) return;
+      el.classList.toggle('hidden');
+      if (icon) {
+        icon.classList.toggle('rotate-180');
+      }
+    }
+
+    function switchMobileTab(tab) {
+      const editor = document.getElementById('editor-panel');
+      const preview = document.getElementById('preview-panel');
+      const btnForm = document.getElementById('tab-btn-form');
+      const btnPrev = document.getElementById('tab-btn-preview');
+
+      if (tab === 'form') {
+        editor.classList.remove('hidden');
+        preview.classList.add('hidden');
+        btnForm.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-850 text-white shadow';
+        btnPrev.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:text-white';
+      } else {
+        editor.classList.add('hidden');
+        preview.classList.remove('hidden');
+        preview.classList.add('flex');
+        btnPrev.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-850 text-white shadow';
+        btnForm.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:text-white';
+        fitZoomToContainer();
+      }
+    }
+
+    function printDocument() {
+      window.print();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const label = document.getElementById('toast-message');
+      if (!toast || !label) return;
+      label.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeHtmlAttr(str) {
+      return escapeHtml(str).replace(/\n/g, '&#10;');
+    }
+  </script>
+</body>
+</html>
